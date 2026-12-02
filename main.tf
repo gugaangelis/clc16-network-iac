@@ -9,7 +9,7 @@ resource "aws_vpc" "clc_vpc" {
 
 # Correcao primeira issue
 resource "aws_flow_log" "example" {
-  log_destination      = "${var.flow_logs_bucket_arn}/vpc-flow-logs/"
+  log_destination      = var.flow_logs_bucket_arn
   log_destination_type = "s3"
   traffic_type         = "ALL"
   vpc_id               = aws_vpc.clc_vpc.id
