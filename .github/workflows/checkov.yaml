@@ -1,0 +1,35 @@
+name: Terraform Pipeline
+on:
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '.github/**'
+  workflow_dispatch:
+
+jobs:
+  Checkov:
+    name: 'Check TF Vuls'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Test with Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+
+  # Chama o apply.yaml somente depois do Checkov passar,
+  # e somente na main (push/merge ou execucao manual). Em PR fica "skipped".
+  Apply:
+    name: 'Apply'
+    needs: Checkov
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    uses: ./.github/workflows/apply.yaml
+    secrets: inherit

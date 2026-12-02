@@ -1,39 +1,17 @@
-name: Terraform Pipeline
+name: Deploy Infrastructure
+# Sem gatilho proprio: e chamado pelo checkov.yaml depois que o Checkov passa.
 on:
-  pull_request:
-    branches:
-      - main
-    types: [opened, synchronize, reopened]
-  push:
-    branches:
-      - main
-    paths-ignore:
-      - '.github/**'
+  workflow_call:
+
+concurrency:
+  group: terraform-apply
+  cancel-in-progress: false
 
 jobs:
-  Checkov:
-    name: 'Check TF Vuls'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Test with Checkov
-        uses: bridgecrewio/checkov-action@v12
-        with:
-          directory: .
-          framework: terraform
-
   Apply:
     name: 'Apply Changes'
-    needs: Checkov
-    # Aplica somente apos merge/push na main; em PR roda apenas o Checkov
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
-    concurrency:
-      group: terraform-apply
-      cancel-in-progress: false
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
