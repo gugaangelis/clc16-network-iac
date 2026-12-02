@@ -1,17 +1,39 @@
 name: Deploy Infrastructure
-# Sem gatilho proprio: e chamado pelo checkov.yaml depois que o Checkov passa.
 on:
-  workflow_call:
-
-concurrency:
-  group: terraform-apply
-  cancel-in-progress: false
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened]
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '.github/**'
+  workflow_dispatch:
 
 jobs:
+  Checkov:
+    name: 'Check TF Vuls'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # Passos do Checkov ficam em .github/actions/checkov/action.yml
+      - name: Checkov
+        uses: ./.github/actions/checkov
+
+  # Roda somente depois do Checkov passar, e somente na main
+  # (push/merge ou execucao manual). Em PR fica "skipped".
   Apply:
     name: 'Apply Changes'
+    needs: Checkov
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment: production
+    concurrency:
+      group: terraform-apply
+      cancel-in-progress: false
     env:
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
