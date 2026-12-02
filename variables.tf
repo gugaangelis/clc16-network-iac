@@ -7,7 +7,7 @@ variable "region" {
 variable "vpc_name" {
   description = "Nome (tag Name) da VPC"
   type        = string
-  default     = "terraform-automation-dev"
+  default     = "vpc-automation-clc16-gustavo-angelis"
 }
 
 variable "az_1a" {
@@ -25,5 +25,5 @@ variable "az_1c" {
 variable "flow_logs_bucket_arn" {
   description = "ARN do bucket S3 de destino dos VPC Flow Logs"
   type        = string
-  default     = "arn:aws:s3:::cloud-foundation-vini-docs-619980339371-us-east-1-an"
+  default     = "arn:aws:s3:::terraform-state-gustavo-angelis-clc16-211125440922-us-east-1-an"
 }
