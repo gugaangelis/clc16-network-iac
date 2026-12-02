@@ -1,0 +1,11 @@
+name: 'Checkov'
+description: 'Analisa o codigo Terraform em busca de vulnerabilidades com o Checkov'
+
+runs:
+  using: composite
+  steps:
+    - name: Test with Checkov
+      uses: bridgecrewio/checkov-action@v12
+      with:
+        directory: .
+        framework: terraform
