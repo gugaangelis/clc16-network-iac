@@ -10,10 +10,19 @@ on:
     paths-ignore:
       - '.github/**'
   workflow_dispatch:
+    inputs:
+      action:
+        description: 'Acao do Terraform'
+        type: choice
+        options:
+          - apply
+          - destroy
+        default: apply
 
 jobs:
   Checkov:
     name: 'Check TF Vuls'
+    if: github.event_name != 'workflow_dispatch' || inputs.action == 'apply'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -24,7 +33,7 @@ jobs:
         uses: ./.github/actions/checkov
 
   # Roda somente depois do Checkov passar, e somente na main
-  # (push/merge ou execucao manual). Em PR fica "skipped".
+  # (push/merge ou execucao manual com acao "apply"). Em PR fica "skipped".
   Apply:
     name: 'Apply Changes'
     needs: Checkov
@@ -66,3 +75,66 @@ jobs:
 
       - name: Terraform Apply
         run: terraform apply -input=false -auto-approve tfplan
+
+  # Mostra no log tudo o que sera destruido. Somente execucao manual na main.
+  DestroyPlan:
+    name: 'Destroy Plan'
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'destroy' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.3
+          terraform_wrapper: false
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Plan Destroy
+        run: terraform plan -destroy -input=false
+
+  # Pausa aguardando aprovacao manual (environment "destroy") antes de destruir.
+  Destroy:
+    name: 'Destroy Infrastructure'
+    needs: DestroyPlan
+    runs-on: ubuntu-latest
+    environment: destroy
+    concurrency:
+      group: terraform-apply
+      cancel-in-progress: false
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.3
+          terraform_wrapper: false
+
+      - name: Terraform Init
+        run: terraform init -input=false
+
+      - name: Terraform Destroy
+        run: terraform destroy -input=false -auto-approve

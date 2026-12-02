@@ -1,4 +1,4 @@
-# Criação da VPC com CIDR
+# Criação da VPC com CIDR - Teste 02
 resource "aws_vpc" "clc_vpc" {
   cidr_block       = "172.16.0.0/16"
   instance_tenancy = "default"
